@@ -1,0 +1,486 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pi Avatar Studio — Free procedural avatars</title>
+<meta name="description" content="Create a unique 1024×1024 avatar free in your browser. Pick a style, shuffle the seed, download PNG. Premium cosmetic styles unlock with Pi.">
+<meta name="theme-color" content="#17102e">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%236d28d9'/%3E%3Ctext x='50' y='68' font-size='58' text-anchor='middle' fill='white' font-family='Georgia'%3Eπ%3C/text%3E%3C/svg%3E">
+<style>
+:root{--bg:#120b26;--bg2:#1d123f;--card:rgba(255,255,255,.06);--line:rgba(255,255,255,.13);--text:#f5f1ff;--muted:#bdb2dd;--accent:#a78bfa;--accent2:#f59e0b;--ok:#34d399;--radius:18px}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(900px 500px at 85% -10%,#4c1d95 0,transparent 60%),radial-gradient(700px 450px at -10% 30%,#7c2d12 0,transparent 55%),linear-gradient(180deg,var(--bg),var(--bg2));color:var(--text);min-height:100vh}
+a{color:var(--accent)}
+.wrap{max-width:1060px;margin:0 auto;padding:18px 16px 48px}
+header{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.logo{width:48px;height:48px;border-radius:14px;background:linear-gradient(135deg,#7c3aed,#db2777);display:grid;place-items:center;font-size:30px;font-family:Georgia,serif;box-shadow:0 8px 24px rgba(124,58,237,.45)}
+h1{font-size:clamp(24px,5vw,36px);margin:0;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:2px 0 0;font-size:14px}
+.pill{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.badge{font-size:12px;padding:6px 10px;border:1px solid var(--line);border-radius:999px;background:var(--card);color:var(--muted)}
+.badge.on{color:var(--ok);border-color:rgba(52,211,153,.5)}
+button{font:inherit;cursor:pointer;border:0;border-radius:12px;padding:12px 16px;font-weight:650;transition:transform .08s,opacity .15s}
+button:active{transform:scale(.98)}button:disabled{opacity:.45;cursor:not-allowed}
+.btn{background:linear-gradient(135deg,#7c3aed,#db2777);color:#fff}
+.btn-gold{background:linear-gradient(135deg,#f59e0b,#f97316);color:#1a1000}
+.btn-ghost{background:var(--card);color:var(--text);border:1px solid var(--line)}
+.btn-small{padding:8px 12px;font-size:13px;border-radius:10px}
+.grid{display:grid;gap:18px;margin-top:16px}
+@media(min-width:860px){.grid{grid-template-columns:minmax(0,1fr) 400px;align-items:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;backdrop-filter:blur(8px)}
+.card h2{margin:0 0 12px;font-size:16px}
+.preview-wrap{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:1}
+canvas#preview{width:100%;height:100%;display:block}
+canvas#preview.locked{filter:blur(14px) saturate(1.2);transform:scale(1.06)}
+.lock-overlay{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:20px;background:rgba(10,5,30,.35)}
+.lock-overlay.show{display:grid}
+.lock-overlay .big{font-size:44px}.lock-overlay p{margin:6px 0;color:#fff;font-weight:650;text-shadow:0 2px 12px #000}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.actions .wide{grid-column:1/-1}
+.styles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.style{position:relative;padding:12px 6px 10px;background:rgba(255,255,255,.05);border:2px solid var(--line);border-radius:14px;color:var(--text);text-align:center}
+.style .icon{font-size:30px;display:block;line-height:1.15}
+.style .name{font-size:12px;font-weight:700;display:block;margin-top:4px}
+.style .tag{font-size:11px;color:var(--muted);display:block;margin-top:2px}
+.style.sel{border-color:var(--accent);background:rgba(167,139,250,.16)}
+.style .lock{position:absolute;top:6px;right:8px;font-size:13px}
+label{font-size:13px;color:var(--muted);display:block;margin:14px 0 6px;font-weight:600}
+input[type=text]{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.28);color:var(--text);font:inherit}
+.row{display:flex;gap:8px}.row input{flex:1;min-width:0}
+.palettes{display:flex;gap:9px;flex-wrap:wrap}
+.palette{width:46px;height:46px;border-radius:50%;border:3px solid transparent;padding:0;overflow:hidden}
+.palette.sel{border-color:#fff;box-shadow:0 0 0 2px var(--accent)}
+.note{font-size:12.5px;color:var(--muted);line-height:1.55}
+#status{min-height:20px;font-size:13.5px;margin-top:12px;color:var(--muted)}
+#status.err{color:#fda4af}#status.ok{color:var(--ok)}
+.gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.gallery button{padding:0;border-radius:12px;overflow:hidden;background:#000;border:1px solid var(--line)}
+.gallery img{width:100%;aspect-ratio:1;object-fit:cover;display:block}
+.empty{color:var(--muted);font-size:13px}
+footer{margin-top:26px;color:var(--muted);font-size:13px;display:flex;gap:16px;flex-wrap:wrap}
+dialog{border:1px solid var(--line);background:#1e1445;color:var(--text);border-radius:20px;padding:22px;max-width:min(92vw,420px);width:100%}
+dialog::backdrop{background:rgba(5,2,18,.7)}
+dialog h3{margin:0 0 8px}dialog .actions{grid-template-columns:1fr}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo" aria-hidden="true">π</div>
+    <div>
+      <h1>Pi Avatar Studio</h1>
+      <p class="sub">A unique avatar, generated free on your device. No uploads, works offline.</p>
+    </div>
+    <div class="pill">
+      <span class="badge" id="piBadge">Guest mode</span>
+      <button class="btn-ghost btn-small" id="signInBtn" type="button">Sign in with Pi</button>
+    </div>
+  </header>
+
+  <div class="grid">
+    <section class="card" aria-label="Avatar preview">
+      <div class="preview-wrap">
+        <canvas id="preview" width="1024" height="1024" aria-label="Your generated avatar preview"></canvas>
+        <div class="lock-overlay" id="lockOverlay">
+          <div>
+            <div class="big" aria-hidden="true">🔒</div>
+            <p id="lockTitle">Premium style</p>
+            <p class="note" style="color:#e9e2ff">Cosmetic unlock with Pi — or keep creating free styles.</p>
+            <button class="btn-gold" id="unlockBtn" type="button">Unlock with Pi</button>
+          </div>
+        </div>
+      </div>
+      <div class="actions">
+        <button class="btn wide" id="randomBtn" type="button">🎲 Shuffle — new random avatar</button>
+        <button class="btn-gold" id="downloadBtn" type="button">⬇ Download PNG</button>
+        <button class="btn-ghost" id="shareBtn" type="button">↗ Share</button>
+        <button class="btn-ghost wide" id="saveBtn" type="button">＋ Save to gallery</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+      <p class="note">1024 × 1024 PNG. Generation happens entirely in your browser with canvas — no image is uploaded and no paid AI API is used, so free styles work offline and outside Pi Browser too.</p>
+    </section>
+
+    <div>
+      <section class="card" aria-label="Style">
+        <h2>1 · Pick a style</h2>
+        <div class="styles" id="styles"></div>
+        <p class="note">Three styles are free forever. Premium styles are cosmetic only and unlock with a small Pi payment.</p>
+
+        <label for="seedInput">2 · Seed <span style="font-weight:400">(same seed + style + palette = same avatar)</span></label>
+        <div class="row">
+          <input type="text" id="seedInput" maxlength="40" autocomplete="off" spellcheck="false">
+          <button class="btn-ghost" id="diceBtn" type="button" aria-label="Random seed">🎲</button>
+        </div>
+
+        <label>3 · Colour palette</label>
+        <div class="palettes" id="palettes" role="group" aria-label="Colour palettes"></div>
+
+        <label for="nameInput">4 · Name or initials <span style="font-weight:400">(optional, max 12 characters)</span></label>
+        <input type="text" id="nameInput" maxlength="12" placeholder="e.g. Romo7" autocomplete="off">
+      </section>
+
+      <section class="card" style="margin-top:18px" aria-label="Gallery">
+        <h2>Your gallery</h2>
+        <div class="gallery" id="gallery"></div>
+        <p class="empty" id="galleryEmpty">Nothing saved yet — create one you like and tap “Save to gallery”. Saved only on this device.</p>
+        <button class="btn-ghost btn-small" id="clearGalleryBtn" type="button" style="margin-top:10px;display:none">Clear gallery</button>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>Pi Avatar Studio — cosmetic avatars, generated on-device.</span>
+    <a href="privacy.html">Privacy</a>
+  </footer>
+</div>
+
+<dialog id="payDialog" aria-labelledby="payTitle">
+  <h3 id="payTitle">Unlock premium style</h3>
+  <p class="note" id="payText"></p>
+  <div class="actions">
+    <button class="btn-gold" id="paySingleBtn" type="button"></button>
+    <button class="btn" id="payAllBtn" type="button"></button>
+    <button class="btn-ghost" id="payCancelBtn" type="button">Not now — keep creating free</button>
+  </div>
+  <p class="note">Payment is handled by Pi Browser. Unlocks are cosmetic, stored on this device, and never required to use the free styles.</p>
+</dialog>
+
+<script src="https://sdk.minepi.com/pi-sdk.js"></script>
+<script src="pi-config.js"></script>
+<script src="pi.js"></script>
+<script>
+"use strict";
+/* ============ Pure generation logic (extractable for Node tests) ============ */
+/* BEGIN PURE */
+function hashSeed(str){var h=2166136261>>>0;str=String(str);for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)}return h>>>0}
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function rngFromSeed(seed){return mulberry32(hashSeed(seed))}
+var PALETTES=[
+ {id:"violet-dusk",name:"Violet Dusk",bg:"#241447",bg2:"#4c1d95",primary:"#a78bfa",secondary:"#db2777",accent:"#f59e0b",dark:"#14092e",light:"#f5f1ff"},
+ {id:"ocean",name:"Ocean",bg:"#062a3a",bg2:"#0e7490",primary:"#22d3ee",secondary:"#2dd4bf",accent:"#fde68a",dark:"#04141d",light:"#ecfeff"},
+ {id:"sunset",name:"Sunset",bg:"#3b1032",bg2:"#9a3412",primary:"#fb923c",secondary:"#f43f5e",accent:"#fde047",dark:"#22081c",light:"#fff7ed"},
+ {id:"forest",name:"Forest",bg:"#0c2b1d",bg2:"#166534",primary:"#4ade80",secondary:"#a3e635",accent:"#fbbf24",dark:"#05170f",light:"#f0fdf4"},
+ {id:"mono-ink",name:"Mono Ink",bg:"#e8e2d5",bg2:"#cfc4ab",primary:"#1c1917",secondary:"#57534e",accent:"#b91c1c",dark:"#0c0a09",light:"#fafaf9"},
+ {id:"candy",name:"Candy",bg:"#fdf2f8",bg2:"#fbcfe8",primary:"#ec4899",secondary:"#8b5cf6",accent:"#06b6d4",dark:"#500f38",light:"#ffffff"}
+];
+var STYLES=[
+ {id:"origami-crane",name:"Origami Crane",icon:"🕊️",premium:false},
+ {id:"pixel-hero",name:"Pixel Hero",icon:"👾",premium:false},
+ {id:"paper-fox",name:"Paper Fox",icon:"🦊",premium:false},
+ {id:"ink-samurai",name:"Ink Samurai",icon:"⚔️",premium:true},
+ {id:"cosmic-cat",name:"Cosmic Cat",icon:"🐱",premium:true},
+ {id:"neon-robot",name:"Neon Robot",icon:"🤖",premium:true}
+];
+function randomSeed(rng){var w=["nova","crane","pixel","lunar","orbit","ember","willow","comet","onyx","maple","zephyr","quartz"];var r=rng||Math.random;return w[Math.floor(r()*w.length)]+"-"+Math.floor(r()*9000+1000)}
+/* END PURE */
+
+/* ============ Canvas drawing (1024×1024) ============ */
+var S=1024;
+function bgGrad(ctx,p){var g=ctx.createLinearGradient(0,0,S,S);g.addColorStop(0,p.bg2);g.addColorStop(1,p.bg);ctx.fillStyle=g;ctx.fillRect(0,0,S,S)}
+function poly(ctx,pts,fill){ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);for(var i=1;i<pts.length;i++)ctx.lineTo(pts[i][0],pts[i][1]);ctx.closePath();ctx.fillStyle=fill;ctx.fill()}
+function circle(ctx,x,y,r,fill){ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill()}
+function stars(ctx,rng,n,color,maxR){for(var i=0;i<n;i++){ctx.globalAlpha=.25+rng()*.75;circle(ctx,rng()*S,rng()*S,.8+rng()*(maxR||3),color)}ctx.globalAlpha=1}
+function shards(ctx,rng,p,n){for(var i=0;i<n;i++){var x=rng()*S,y=rng()*S,s=60+rng()*220;ctx.globalAlpha=.08+rng()*.14;poly(ctx,[[x,y],[x+s,y+s*.3],[x+s*.2,y+s]],rng()>.5?p.primary:p.secondary)}ctx.globalAlpha=1}
+
+var DRAW={
+"origami-crane":function(ctx,rng,p){
+  bgGrad(ctx,p);shards(ctx,rng,p,14);
+  circle(ctx,760,250,120+rng()*50,p.accent);circle(ctx,760,250,88+rng()*30,p.light);
+  var j=function(v){return v+(rng()-.5)*46};
+  // folded crane: body, wings, neck/head, tail — flat origami facets
+  poly(ctx,[[j(300),j(640)],[j(560),j(470)],[j(700),j(660)],[j(500),j(760)]],p.light);            // body
+  poly(ctx,[[j(500),j(620)],[j(300),j(300)],[j(660),j(470)]],p.primary);                          // left wing
+  poly(ctx,[[j(540),j(600)],[j(820),j(320)],[j(700),j(660)]],p.secondary);                        // right wing
+  poly(ctx,[[j(660),j(560)],[j(830),j(430)],[j(880),j(470)],[j(720),j(640)]],p.light);             // neck
+  poly(ctx,[[j(830),j(430)],[j(930),j(455)],[j(845),j(500)]],p.accent);                           // beak/head
+  poly(ctx,[[j(330),j(630)],[j(150),j(760)],[j(430),j(740)]],p.accent);                           // tail
+  poly(ctx,[[j(500),j(620)],[j(660),j(470)],[j(560),j(700)]],p.bg2);                              // fold shadow
+  ctx.strokeStyle=p.dark;ctx.lineWidth=5;ctx.globalAlpha=.5;
+  for(var i=0;i<4;i++){ctx.beginPath();var y=820+i*38;ctx.moveTo(90,y);for(var x=90;x<940;x+=60)ctx.lineTo(x,y+Math.sin(x/90+i)*12);ctx.stroke()}
+  ctx.globalAlpha=1;stars(ctx,rng,26,p.light,2.4);
+},
+"pixel-hero":function(ctx,rng,p){
+  bgGrad(ctx,p);stars(ctx,rng,70,p.light,2.6);
+  circle(ctx,512,470,330,p.dark);ctx.globalAlpha=.35;circle(ctx,512,470,330,p.primary);ctx.globalAlpha=1;
+  // symmetric 14×14 pixel hero (mirrored left half)
+  var N=14,cell=44,ox=(S-N*cell)/2,oy=150;
+  var skin=p.accent,hair=p.dark,armor=p.primary,cape=p.secondary,glow=p.light;
+  for(var y=0;y<N;y++)for(var x=0;x<N/2;x++){
+    var c=null,edge=(x===0||y===0);
+    if(y<2&&x>1)c=hair;                                  // hair / helmet top
+    else if(y===2&&x>1)c=rng()>.35?hair:skin;
+    else if(y>=3&&y<=5&&x>=2)c=skin;                     // face
+    else if(y===6&&x>=2)c=armor;                         // collar
+    else if(y>=7&&y<=10&&x>=1)c=rng()>.82?glow:armor;    // armour + sparkles
+    else if(y>=11&&x>=2)c=cape;                          // cape hem
+    else if(y>=7&&x===0)c=cape;                          // cape sides
+    if(y===4&&x===4)c=p.dark;                            // eyes
+    if(y===5&&x===6)c=p.dark;                            // mouth centre
+    if(y===8&&x===6)c=p.accent;                          // chest emblem
+    if(!c&&rng()>.93&&!edge)c=p.secondary;               // seeded detail pixels
+    if(!c)continue;
+    ctx.fillStyle=c;
+    ctx.fillRect(ox+x*cell,oy+y*cell,cell-3,cell-3);
+    ctx.fillRect(ox+(N-1-x)*cell,oy+y*cell,cell-3,cell-3);
+  }
+},
+"paper-fox":function(ctx,rng,p){
+  bgGrad(ctx,p);shards(ctx,rng,p,10);stars(ctx,rng,30,p.light,2.2);
+  circle(ctx,512,500,350,p.light);ctx.globalAlpha=.22;circle(ctx,512,500,350,p.accent);ctx.globalAlpha=1;
+  var j=function(v){return v+(rng()-.5)*30};
+  poly(ctx,[[j(270),j(180)],[j(430),j(330)],[j(300),j(470)]],p.secondary);   // left ear outer
+  poly(ctx,[[j(754),j(180)],[j(594),j(330)],[j(724),j(470)]],p.secondary);   // right ear outer
+  poly(ctx,[[j(310),j(260)],[j(400),j(350)],[j(330),j(430)]],p.dark);        // inner ears
+  poly(ctx,[[j(714),j(260)],[j(624),j(350)],[j(694),j(430)]],p.dark);
+  poly(ctx,[[j(270),j(400)],[j(512),j(300)],[j(754),j(400)],[j(660),j(700)],[j(512),j(860)],[j(364),j(700)]],p.primary); // head
+  poly(ctx,[[j(512),j(300)],[j(754),j(400)],[j(660),j(700)],[j(512),j(860)]],p.secondary); // right facet
+  poly(ctx,[[j(364),j(650)],[j(512),j(860)],[j(660),j(650)],[j(512),j(730)]],p.light);     // muzzle
+  poly(ctx,[[j(468),j(745)],[j(556),j(745)],[j(512),j(800)]],p.dark);         // nose
+  circle(ctx,405,545,26,p.dark);circle(ctx,619,545,26,p.dark);                // eyes
+  circle(ctx,414,536,8,p.light);circle(ctx,628,536,8,p.light);
+  if(rng()>.4){circle(ctx,512,330,20,p.accent)}                               // forehead gem (seeded)
+},
+"ink-samurai":function(ctx,rng,p){
+  ctx.fillStyle=p.light;ctx.fillRect(0,0,S,S);
+  // ensō brush circle
+  ctx.strokeStyle=p.dark;ctx.lineCap="round";
+  for(var i=0;i<26;i++){ctx.globalAlpha=.10+rng()*.16;ctx.lineWidth=26+rng()*46;
+    ctx.beginPath();var a0=-.6+rng()*.4;ctx.arc(512,480,330,a0,a0+4.6+rng()*.9);ctx.stroke()}
+  ctx.globalAlpha=1;
+  circle(ctx,512,430,120,p.accent);                                            // rising sun
+  // helmet (kabuto) silhouette + crescent crest
+  ctx.fillStyle=p.dark;
+  ctx.beginPath();ctx.arc(512,560,215,Math.PI,0);ctx.closePath();ctx.fill();
+  poly(ctx,[[300,560],[724,560],[790,700],[234,700]],p.dark);                 // neck guard
+  ctx.strokeStyle=p.dark;ctx.lineWidth=34;
+  ctx.beginPath();ctx.arc(512,300,150,Math.PI*1.08,Math.PI*1.92);ctx.stroke(); // crescent
+  circle(ctx,512,470,34,p.accent);                                             // crest disc
+  ctx.fillStyle=p.light;ctx.fillRect(392,600,240,26);                          // visor slit
+  // ink splatter
+  for(var k=0;k<70;k++){ctx.globalAlpha=.25+rng()*.7;circle(ctx,rng()*S,rng()*S,1+rng()*7,p.dark)}
+  ctx.globalAlpha=1;
+  ctx.strokeStyle=p.accent;ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(150,880);ctx.lineTo(874,880);ctx.stroke();
+},
+"cosmic-cat":function(ctx,rng,p){
+  bgGrad(ctx,p);
+  for(var i=0;i<6;i++){var g=ctx.createRadialGradient(rng()*S,rng()*S,0,rng()*S,rng()*S,320+rng()*260);
+    g.addColorStop(0,i%2?p.secondary:p.primary);g.addColorStop(1,"transparent");
+    ctx.globalAlpha=.30;ctx.fillStyle=g;ctx.fillRect(0,0,S,S)}
+  ctx.globalAlpha=1;stars(ctx,rng,190,p.light,3.2);
+  // ringed planet
+  circle(ctx,790,235,74,p.accent);
+  ctx.strokeStyle=p.light;ctx.lineWidth=13;ctx.beginPath();ctx.ellipse(790,235,150,42,-.35,0,Math.PI*2);ctx.stroke();
+  // cat head silhouette
+  poly(ctx,[[300,430],[340,190],[500,340]],p.dark);poly(ctx,[[724,430],[684,190],[524,340]],p.dark); // ears
+  poly(ctx,[[345,385],[368,255],[455,340]],p.secondary);poly(ctx,[[679,385],[656,255],[569,340]],p.secondary);
+  circle(ctx,512,590,265,p.dark);
+  // starfield inside silhouette
+  ctx.save();ctx.beginPath();ctx.arc(512,590,265,0,Math.PI*2);ctx.clip();stars(ctx,rng,110,p.light,2.8);ctx.restore();
+  // glowing eyes + nose
+  ctx.shadowColor=p.accent;ctx.shadowBlur=34;
+  ctx.fillStyle=p.accent;
+  ctx.beginPath();ctx.ellipse(420,565,34,20,0,0,Math.PI*2);ctx.fill();
+  ctx.beginPath();ctx.ellipse(604,565,34,20,0,0,Math.PI*2);ctx.fill();
+  poly(ctx,[[488,650],[536,650],[512,682]],p.secondary);ctx.shadowBlur=0;
+  ctx.strokeStyle=p.light;ctx.lineWidth=6;ctx.globalAlpha=.8;
+  [-1,1].forEach(function(s){for(var w=0;w<3;w++){ctx.beginPath();ctx.moveTo(512+s*70,650+w*26);ctx.lineTo(512+s*300,620+w*44);ctx.stroke()}});
+  ctx.globalAlpha=1;
+},
+"neon-robot":function(ctx,rng,p){
+  ctx.fillStyle=p.dark;ctx.fillRect(0,0,S,S);bgGrad(ctx,p);
+  ctx.globalAlpha=.55;ctx.fillStyle=p.dark;ctx.fillRect(0,0,S,S);ctx.globalAlpha=1;
+  // circuit traces
+  ctx.strokeStyle=p.primary;ctx.lineWidth=4;
+  for(var i=0;i<16;i++){ctx.globalAlpha=.25+rng()*.5;var x=rng()*S,y=rng()*S;
+    ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(rng()-.5)*360,y);ctx.lineTo(x+(rng()-.5)*360,y+(rng()-.5)*360);ctx.stroke();
+    circle(ctx,x,y,7,p.accent)}
+  ctx.globalAlpha=1;stars(ctx,rng,50,p.light,2);
+  // antenna
+  ctx.strokeStyle=p.light;ctx.lineWidth=16;ctx.beginPath();ctx.moveTo(512,300);ctx.lineTo(512,170);ctx.stroke();
+  ctx.shadowColor=p.accent;ctx.shadowBlur=44;circle(ctx,512,145,36,p.accent);ctx.shadowBlur=0;
+  // head
+  function rr(x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath()}
+  rr(252,300,520,470,90);ctx.fillStyle=p.bg;ctx.fill();
+  ctx.shadowColor=p.primary;ctx.shadowBlur=38;ctx.strokeStyle=p.primary;ctx.lineWidth=14;ctx.stroke();ctx.shadowBlur=0;
+  rr(205,470,52,150,24);ctx.fillStyle=p.secondary;ctx.fill();                  // ear pods
+  rr(767,470,52,150,24);ctx.fill();
+  // eyes (seeded shape: round or visor)
+  ctx.shadowColor=p.accent;ctx.shadowBlur=40;ctx.fillStyle=p.accent;
+  if(rng()>.5){circle(ctx,410,505,44,p.accent);circle(ctx,614,505,44,p.accent)}
+  else{rr(340,468,344,72,36);ctx.fill()}
+  ctx.shadowBlur=0;
+  // mouth grille
+  ctx.fillStyle=p.light;
+  for(var m=0;m<5;m++)ctx.fillRect(412+m*44,640,24,64);
+  circle(ctx,512,820,16,p.secondary);
+}
+};
+
+function drawAvatar(ctx,styleId,seed,palette,name){
+  var rng=rngFromSeed(styleId+"|"+seed+"|"+palette.id);
+  (DRAW[styleId]||DRAW["origami-crane"])(ctx,rng,palette);
+  var label=(name||"").trim().slice(0,12);
+  if(label){
+    ctx.font="700 54px system-ui, sans-serif";
+    var w=ctx.measureText(label).width+64,x=(S-w)/2,y=S-118;
+    ctx.globalAlpha=.78;ctx.fillStyle=palette.dark;
+    ctx.beginPath();
+    if(ctx.roundRect)ctx.roundRect(x,y,w,82,41);else ctx.rect(x,y,w,82);
+    ctx.fill();ctx.globalAlpha=1;
+    ctx.fillStyle=palette.light;ctx.textAlign="center";ctx.textBaseline="middle";
+    ctx.fillText(label,S/2,y+43);
+  }
+}
+
+/* ============ App state ============ */
+var $=function(id){return document.getElementById(id)};
+var canvas=$("preview"),ctx=canvas.getContext("2d");
+var state={style:"origami-crane",seed:randomSeed(),palette:PALETTES[0],name:""};
+var UNLOCK_KEY="piAvatarStudio.unlocks.v1",GALLERY_KEY="piAvatarStudio.gallery.v1";
+function loadJSON(k,f){try{return JSON.parse(localStorage.getItem(k))||f}catch(e){return f}}
+function saveJSON(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
+function unlocks(){return loadJSON(UNLOCK_KEY,[])}
+function isUnlocked(style){return !style.premium||unlocks().indexOf(style.id)>-1||unlocks().indexOf("unlock-all")>-1}
+function currentStyle(){return STYLES.filter(function(s){return s.id===state.style})[0]}
+function setStatus(msg,kind){var el=$("status");el.textContent=msg||"";el.className=kind||""}
+
+function render(){
+  drawAvatar(ctx,state.style,state.seed,state.palette,state.name);
+  var locked=!isUnlocked(currentStyle());
+  canvas.classList.toggle("locked",locked);
+  $("lockOverlay").classList.toggle("show",locked);
+  $("lockTitle").textContent=currentStyle().name+" is a premium style";
+  $("downloadBtn").disabled=locked;$("shareBtn").disabled=locked;$("saveBtn").disabled=locked;
+  document.querySelectorAll(".style").forEach(function(b){
+    var s=STYLES.filter(function(x){return x.id===b.dataset.id})[0];
+    b.classList.toggle("sel",s.id===state.style);
+    b.querySelector(".tag").textContent=s.premium?(isUnlocked(s)?"Premium · unlocked ✓":"Premium · "+priceText()):"Free";
+    var lock=b.querySelector(".lock");if(lock)lock.textContent=(s.premium&&!isUnlocked(s))?"🔒":"";
+  });
+  document.querySelectorAll(".palette").forEach(function(b){b.classList.toggle("sel",b.dataset.id===state.palette.id)});
+  if($("seedInput").value!==state.seed)$("seedInput").value=state.seed;
+}
+function priceText(){var c=window.PI_CONFIG||{};return ((c.prices&&c.prices.singleStyle)||0.5)+" Pi"}
+
+/* Build style + palette pickers */
+STYLES.forEach(function(s){
+  var b=document.createElement("button");b.type="button";b.className="style";b.dataset.id=s.id;
+  b.setAttribute("aria-label",s.name+(s.premium?", premium style":", free style"));
+  b.innerHTML='<span class="lock"></span><span class="icon" aria-hidden="true">'+s.icon+'</span><span class="name">'+s.name+'</span><span class="tag"></span>';
+  b.onclick=function(){state.style=s.id;render();
+    if(!isUnlocked(s))setStatus(s.name+" is premium (cosmetic). Unlock it with Pi, or pick a free style.","");
+    else setStatus("","");};
+  $("styles").appendChild(b);
+});
+PALETTES.forEach(function(p){
+  var b=document.createElement("button");b.type="button";b.className="palette";b.dataset.id=p.id;
+  b.title=p.name;b.setAttribute("aria-label","Palette "+p.name);
+  b.style.background="conic-gradient("+p.primary+" 0 33%,"+p.secondary+" 33% 66%,"+p.accent+" 66% 100%)";
+  b.onclick=function(){state.palette=p;render()};
+  $("palettes").appendChild(b);
+});
+
+/* Controls */
+$("seedInput").addEventListener("input",function(e){state.seed=e.target.value||"pi";render()});
+$("nameInput").addEventListener("input",function(e){state.name=e.target.value;render()});
+function shuffle(){state.seed=randomSeed();render();setStatus("New seed: "+state.seed,"ok")}
+$("diceBtn").onclick=shuffle;$("randomBtn").onclick=shuffle;
+
+function fileName(){return "pi-avatar-"+state.style+"-"+state.seed.replace(/[^a-z0-9-]/gi,"")+".png"}
+$("downloadBtn").onclick=function(){
+  canvas.toBlob(function(blob){
+    var a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=fileName();
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},4000);
+    setStatus("Downloaded "+fileName()+" (1024×1024 PNG).","ok");addToGallery();
+  },"image/png");
+};
+$("shareBtn").onclick=function(){
+  canvas.toBlob(function(blob){
+    var file=new File([blob],fileName(),{type:"image/png"});
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:"My Pi Avatar",text:"Made with Pi Avatar Studio"}).catch(function(){});
+    }else if(navigator.share){
+      navigator.share({title:"My Pi Avatar",text:"I made an avatar with Pi Avatar Studio — seed "+state.seed,url:location.href}).catch(function(){});
+    }else if(navigator.clipboard){
+      navigator.clipboard.writeText(location.href).then(function(){setStatus("Link copied — download the PNG to share the image itself.","ok")});
+    }else setStatus("Sharing is not supported here — download the PNG instead.","err");
+  },"image/png");
+};
+
+/* Gallery (light: max 12 thumbnails + config, localStorage only) */
+function addToGallery(){
+  var t=document.createElement("canvas");t.width=t.height=256;
+  t.getContext("2d").drawImage(canvas,0,0,256,256);
+  var items=loadJSON(GALLERY_KEY,[]);
+  items.unshift({thumb:t.toDataURL("image/jpeg",.82),style:state.style,seed:state.seed,palette:state.palette.id,name:state.name});
+  saveJSON(GALLERY_KEY,items.slice(0,12));renderGallery();
+}
+function renderGallery(){
+  var items=loadJSON(GALLERY_KEY,[]),g=$("gallery");g.innerHTML="";
+  $("galleryEmpty").style.display=items.length?"none":"block";
+  $("clearGalleryBtn").style.display=items.length?"inline-block":"none";
+  items.forEach(function(it){
+    var b=document.createElement("button");b.type="button";
+    b.title=it.style+" · "+it.seed;b.setAttribute("aria-label","Restore avatar "+it.style+" seed "+it.seed);
+    var img=document.createElement("img");img.src=it.thumb;img.alt="";b.appendChild(img);
+    b.onclick=function(){
+      state.style=it.style;state.seed=it.seed;state.name=it.name||"";
+      state.palette=PALETTES.filter(function(p){return p.id===it.palette})[0]||PALETTES[0];
+      $("nameInput").value=state.name;render();window.scrollTo({top:0,behavior:"smooth"});
+    };
+    g.appendChild(b);
+  });
+}
+$("saveBtn").onclick=function(){addToGallery();setStatus("Saved to your gallery on this device.","ok")};
+$("clearGalleryBtn").onclick=function(){saveJSON(GALLERY_KEY,[]);renderGallery()};
+
+/* ============ Pi sign-in + premium unlock ============ */
+function refreshPiBadge(){
+  var badge=$("piBadge"),user=window.PiStudio&&window.PiStudio.getUser();
+  if(user&&user.username){badge.textContent="@"+user.username;badge.classList.add("on");$("signInBtn").textContent="Signed in ✓";$("signInBtn").disabled=true}
+  else if(window.PiStudio&&window.PiStudio.isAvailable()){badge.textContent="Pi Browser detected"}
+  else{badge.textContent="Guest mode — free styles work here"}
+}
+$("signInBtn").onclick=function(){
+  if(!window.PiStudio||!window.PiStudio.isAvailable()){
+    setStatus("Open in Pi Browser to sign in with Pi. Free styles work right here in guest mode.","err");return;
+  }
+  window.PiStudio.authenticate()
+    .then(function(){refreshPiBadge();setStatus("Signed in with Pi. Welcome!","ok")})
+    .catch(function(e){setStatus("Pi sign-in failed: "+(e&&e.message||e),"err")});
+};
+
+var dlg=$("payDialog");
+$("unlockBtn").onclick=function(){
+  var s=currentStyle(),cfg=window.PI_CONFIG||{},prices=cfg.prices||{};
+  $("payText").textContent="Unlock “"+s.name+"” — a cosmetic style. Free styles stay free either way.";
+  $("paySingleBtn").textContent="Unlock "+s.name+" — "+(prices.singleStyle||0.5)+" Pi";
+  $("payAllBtn").textContent="Unlock all premium styles — "+(prices.unlockAll||1)+" Pi";
+  if(!window.PiStudio||!window.PiStudio.isAvailable()){
+    setStatus("Open in Pi Browser to unlock premium styles with Pi. Free styles work here.","err");return;
+  }
+  if(dlg.showModal)dlg.showModal();
+};
+$("payCancelBtn").onclick=function(){dlg.close()};
+function buy(product,amount,label){
+  dlg.close();setStatus("Opening Pi payment…","");
+  window.PiStudio.pay({amount:amount,memo:"Pi Avatar Studio: "+label,metadata:{product:product}})
+    .then(function(){
+      var u=unlocks();if(u.indexOf(product.replace("style:",""))<0)u.push(product.replace("style:",""));
+      saveJSON(UNLOCK_KEY,u);render();refreshPiBadge();
+      setStatus("Unlocked ✓ Enjoy your new style!","ok");
+    })
+    .catch(function(e){setStatus((e&&e.message)||"Payment was not completed. Nothing was charged by this app.","err")});
+}
+$("paySingleBtn").onclick=function(){var c=window.PI_CONFIG||{};buy("style:"+state.style,(c.prices||{}).singleStyle||0.5,currentStyle().name)};
+$("payAllBtn").onclick=function(){var c=window.PI_CONFIG||{};buy("unlock-all",(c.prices||{}).unlockAll||1,"all premium styles")};
+
+/* Init */
+if(window.PiStudio)window.PiStudio.init();
+refreshPiBadge();render();renderGallery();
+</script>
+</body>
+</html>
